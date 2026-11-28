@@ -78,6 +78,29 @@ Koszty, dostępność i wydajność aplikacji są pilnowane automatycznie; cało
 | Logi bazy | eksport PostgreSQL z RDS, 7 dni | CloudWatch → Log groups → `/aws/rds/instance/parking-lot-reservation-postgres/postgresql` |
 | Dashboard | żądania i kody HTTP, czas odpowiedzi API, CPU, RAM, stan `/api/health` | CloudWatch → Dashboards → `parking-lot-reservation` |
 
+## Testy
+
+Folder `tests/` w katalogu głównym repozytorium zawiera testy integracyjne REST API (Jest + Supertest) i test E2E interfejsu (Playwright).
+
+| Plik | Co sprawdza |
+| --- | --- |
+| `tests/api.test.js` | `/api/health` oraz `/api/reservations`: statusy 200, 201, 400, 404, nagłówek `application/json`, klucze i typy w odpowiedzi |
+| `tests/e2e.spec.js` | ścieżkę użytkownika: wybór parkingu → potwierdzenie rezerwacji → zapis w bazie → rezerwacja widoczna w „Moje rezerwacje” |
+
+Testy tworzą prawdziwe rezerwacje i usuwają je na końcu (`DELETE /api/reservations/:id`), więc nie zostawiają danych w bazie.
+
+### W CI/CD
+
+Job **Testy API i E2E (Playwright)** w `.github/workflows/cd.yml` uruchamia się po każdym wdrożeniu na `main`. Adres aplikacji pochodzi ze zmiennej repozytorium `LIVE_APP_URL`.
+
+### Jak czytać wyniki
+
+- **Konsola Jest:** każdy test z `✓` przeszedł; na końcu podsumowanie `Tests: 6 passed`. Przy błędzie Jest pokazuje oczekiwany i otrzymany status lub wartość.
+- **Konsola Playwright:** `1 passed` oznacza, że cała ścieżka użytkownika działa. Przy błędzie widać krok, na którym test się zatrzymał, i ścieżki do załączników.
+- **Artefakty w GitHub Actions** (dół strony przebiegu CD, sekcja Artifacts):
+  - `playwright-report`: raport HTML, zapisywany zawsze; po pobraniu otwórz `index.html`,
+  - `playwright-test-results`: tylko przy błędzie, zawiera zrzut ekranu, wideo i trace (`npx playwright show-trace trace.zip` pokazuje test krok po kroku).
+
 ## Inicjalizacja VM
 
 `modules/compute/vm-init.sh.tftpl` działa raz, przy pierwszym starcie VM: instaluje Dockera i zapisuje `/opt/parking/bin/apply.sh`.
