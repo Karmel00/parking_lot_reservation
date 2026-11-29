@@ -287,9 +287,9 @@ function App() {
 
     const duration = getHours(startDate, endDate);
 
-  // Pobieranie wolnych miejsc dla wybranego parkingu i terminu
+  // Pobieranie wolnych miejsc dla wybranego parkingu i terminu.
   useEffect(() => {
-    if (!selectedParking || !duration || useMockApi) {
+    if (!selectedParking || !duration) {
       setAvailableSpots([]);
       setSelectedSpotCode('');
       return;
@@ -311,6 +311,7 @@ function App() {
 
         if (active) {
           setAvailableSpots(data);
+          setSelectedSpotCode(data[0]?.spot_code ?? '');
         }
       } catch (e) {
         if (active) {
@@ -398,7 +399,7 @@ function App() {
       setSelectedParking(null);
       setSelectedSpotCode('');
       setAvailableSpots([]);
-      setToast(`Rezerwacja została zapisana w bazie danych (${saved.id}).`);
+      setToast(`Rezerwacja potwierdzona. Numer rezerwacji: ${saved.id}`);
       setView('reservations');
     } catch (e) {
       setReservationActionError(e.message);
@@ -555,7 +556,7 @@ function App() {
           <p>Rezerwacje pobierane z bazy danych.</p>
         </div>
 
-        {toast && <div className="success-toast"><Icon name="check" size={18}/>{toast}</div>}
+        {toast && <div className="success-toast" role="status"><Icon name="check" size={18}/>{toast}</div>}
 
         {reservationsError && <p className="notice error" role="alert">Błąd: {reservationsError}</p>}
 
@@ -580,9 +581,9 @@ function App() {
             </button>
           </div>
         ) : (
-          <div className="reservations-list">
+          <div className="reservations-list" role="list" aria-label="Lista rezerwacji">
             {reservations.map((r) => (
-              <article className="reservation-row" key={r.id}>
+              <article className="reservation-row" role="listitem" key={r.id}>
                 <span className="reservation-icon"><Icon name="car" size={24}/></span>
                 <div className="reservation-detail">
                   <h3>
@@ -592,7 +593,7 @@ function App() {
                     </span>
                   </h3>
                   <p>{r.address}</p>
-                  <small>{dateLabel(r.from)} — {dateLabel(r.to)} · {r.id}</small>
+                  <small>{dateLabel(r.from)} — {dateLabel(r.to)} · Nr <span className="reservation-number">{r.id}</span></small>
                 </div>
                 <div className="reservation-actions">
                   <strong>{currency.format(r.price)}</strong>
