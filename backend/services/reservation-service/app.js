@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const pool = require('./config/database');
 const reservationRoutes = require('./routes/reservations');
+const parkingsRoutes = require('./routes/parkings');
 
 const app = express();
 
@@ -15,6 +16,8 @@ app.use(cors({
 app.use(express.json());
 
 app.use('/api/reservations', reservationRoutes);
+
+app.use('/api/parkings', parkingsRoutes);
 
 // Kontrolny endpoint aplikacji i bazy danych
 app.get('/health', async (req, res) => {
