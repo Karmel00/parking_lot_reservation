@@ -2,7 +2,7 @@ import mockParkings from '../data/parkings.json';
 
 // Konfiguracja API
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
-const useMockApi = import.meta.env.VITE_USE_MOCK_API !== 'false';
+const useMockApi = import.meta.env.VITE_USE_MOCK_API === 'true';
 
 const MESSAGES = {
   network: 'Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.',
@@ -66,15 +66,31 @@ async function request(endpoint, options = {}, statusMessages = {}, { expectList
   return data;
 }
 
+// Pola opcjonalne w bazie (district, highlight, illustration) mogą przyjść jako null
+function normalizeParking(parking) {
+  return {
+    ...parking,
+    id: String(parking.id),
+    district: parking.district ?? '',
+    highlight: parking.highlight ?? '',
+    illustration: parking.illustration || 'center',
+    features: Array.isArray(parking.features) ? parking.features : [],
+    pricePerHour: Number(parking.pricePerHour ?? 0),
+    totalSpots: Number(parking.totalSpots ?? 0)
+  };
+}
+
 // Pobieranie parkingów
 export async function getParkings() {
   if (useMockApi) {
-    return mockParkings;
+    return mockParkings.map(normalizeParking);
   }
 
-  return request('parkings', {}, {
+  const parkings = await request('parkings', {}, {
     default: 'Nie udało się wczytać listy parkingów.'
   }, { expectList: true });
+
+  return parkings.map(normalizeParking);
 }
 
 // Pobieranie wszystkich rezerwacji

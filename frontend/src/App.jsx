@@ -16,13 +16,13 @@ const currency = new Intl.NumberFormat('pl-PL', {
   maximumFractionDigits: 0
 });
 
-// Dopasowuje rezerwację z API do danych parkingu z pliku JSON
+// Dopasowuje rezerwację z API do danych parkingu
 function enrichReservation(reservation, parkings) {
   const spotCode = String(
     reservation.parking_spot_id ?? reservation.parkingId ?? ''
   );
 
-  const parkingId = spotCode.charAt(0);
+  const parkingId = spotCode.replace(/\d{3}$/, '');
   const parking = parkings.find((item) => item.id === parkingId);
 
   return {
@@ -171,11 +171,11 @@ function ParkingCard({ parking, availability, onBook }) {
   return <article className="parking-card">
     <div className="card-cover">
       <ParkingArtwork variant={parking.illustration}/>
-      <span className="cover-tag"><Icon name="sparkles" size={14}/>{parking.highlight}</span>
+      {parking.highlight && <span className="cover-tag"><Icon name="sparkles" size={14}/>{parking.highlight}</span>}
     </div>
     <div className="card-body">
       <div className="card-heading">
-        <div><p className="eyebrow">{parking.district}</p><h3>{parking.name}</h3></div>
+        <div>{parking.district && <p className="eyebrow">{parking.district}</p>}<h3>{parking.name}</h3></div>
         <div className="price"><strong>{parking.pricePerHour} zł</strong><span>/ godz.</span></div>
       </div>
       <p className="address"><Icon name="pin" size={17}/>{parking.address}</p>
