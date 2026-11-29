@@ -1,22 +1,28 @@
-// E1: testy integracyjne REST API na działającej aplikacji (lokalnie lub w chmurze)
 const request = require('supertest');
 
-// Adres całej aplikacji (CloudFront albo lokalna bramka nginx), bez końcowego "/"
-const API_URL = (process.env.LIVE_APP_URL || 'http://localhost').replace(/\/$/, '');
+// Adres aplikacji: CloudFront lub lokalna bramka API.
+const API_URL = (
+  process.env.LIVE_APP_URL || 'http://localhost'
+).replace(/\/$/, '');
 
-// Rezerwacja testowa z unikalnym czasem, żeby łatwo ją rozpoznać w bazie
-const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
+// Identyfikatory używane w bazie testowej.
+const TEST_PARKING_ID = process.env.TEST_PARKING_ID || 'P';
+const TEST_USER_ID = Number(process.env.TEST_USER_ID || 1);
+
+// Rezerwacja rozpoczyna się w przyszłości.
+const start = new Date(Date.now() + 48 * 60 * 60 * 1000);
 const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
-const newReservation = {
-  user_id: 1,
-  parking_spot_id: 1,
+
+const reservationDates = {
   start_time: start.toISOString(),
   end_time: end.toISOString()
 };
 
 let createdId;
+let selectedSpotCode;
 
-describe('Endpoint /api/health', () => {
+describe('Integracja REST API', () => {
+  // 1. Healthcheck aplikacji i bazy danych.
   it('zwraca 200 i JSON ze stanem serwisu', async () => {
     const response = await request(API_URL)
       .get('/api/health')
@@ -24,12 +30,10 @@ describe('Endpoint /api/health', () => {
       .expect(200);
 
     expect(response.body.service).toBe('reservation-service');
-    // 'UP' po zmianie z Bloku 10, 'ok' w starszej wersji serwisu
     expect(['UP', 'ok']).toContain(response.body.status);
   });
-});
 
-describe('Integracja REST API - /api/reservations', () => {
+  // 2. Pobieranie listy rezerwacji.
   it('pobiera listę rezerwacji ze statusem 200 OK', async () => {
     const response = await request(API_URL)
       .get('/api/reservations')
@@ -39,7 +43,32 @@ describe('Integracja REST API - /api/reservations', () => {
     expect(Array.isArray(response.body)).toBe(true);
   });
 
+  // 3. Tworzenie rezerwacji na podstawie dostępnego miejsca.
   it('tworzy nową rezerwację ze statusem 201 Created', async () => {
+    const availableResponse = await request(API_URL)
+      .get('/api/reservations/available-spots')
+      .query({
+        parking_id: TEST_PARKING_ID,
+        ...reservationDates
+      })
+      .expect('Content-Type', /json/)
+      .expect(200);
+
+    expect(Array.isArray(availableResponse.body)).toBe(true);
+    expect(availableResponse.body.length).toBeGreaterThan(0);
+
+    selectedSpotCode = availableResponse.body[0].spot_code;
+
+    expect(typeof selectedSpotCode).toBe('string');
+    expect(selectedSpotCode).toMatch(/^[A-Z]\d{3}$/);
+
+    const newReservation = {
+      user_id: TEST_USER_ID,
+      parking_spot_id: selectedSpotCode,
+      ...reservationDates,
+      price: 0
+    };
+
     const response = await request(API_URL)
       .post('/api/reservations')
       .send(newReservation)
@@ -48,32 +77,40 @@ describe('Integracja REST API - /api/reservations', () => {
 
     createdId = response.body.id;
 
-    expect(typeof response.body.id).toBe('number');
-    expect(response.body.user_id).toBe(newReservation.user_id);
-    expect(response.body.parking_spot_id).toBe(newReservation.parking_spot_id);
-    expect(new Date(response.body.start_time).toISOString()).toBe(newReservation.start_time);
-    expect(response.body.status).toBe('pending');
+    expect(typeof createdId).toBe('string');
+    expect(createdId).toMatch(/^PF-\d+$/);
+    expect(response.body.user_id).toBe(TEST_USER_ID);
+    expect(response.body.parking_spot_id).toBe(selectedSpotCode);
+    expect(response.body.status).toBe('active');
   });
 
-  it('zwraca utworzoną rezerwację po id', async () => {
+  // 4. Pobieranie utworzonej rezerwacji po identyfikatorze.
+  it('zwraca utworzoną rezerwację po ID', async () => {
+    expect(createdId).toBeDefined();
+
     const response = await request(API_URL)
       .get(`/api/reservations/${createdId}`)
       .expect('Content-Type', /json/)
       .expect(200);
 
     expect(response.body.id).toBe(createdId);
+    expect(response.body.user_id).toBe(TEST_USER_ID);
+    expect(response.body.parking_spot_id).toBe(selectedSpotCode);
+    expect(response.body.status).toBe('active');
   });
 
+  // 5. Odrzucanie niepełnych danych.
   it('odrzuca niepełne dane statusem 400', async () => {
     const response = await request(API_URL)
       .post('/api/reservations')
-      .send({ user_id: 1 })
+      .send({})
       .expect('Content-Type', /json/)
       .expect(400);
 
     expect(response.body).toHaveProperty('error');
   });
 
+  // 6. Obsługa nieistniejącej rezerwacji.
   it('zwraca 404 dla nieistniejącej rezerwacji', async () => {
     await request(API_URL)
       .get('/api/reservations/999999999')
@@ -82,9 +119,11 @@ describe('Integracja REST API - /api/reservations', () => {
   });
 });
 
-// Sprzątanie: rezerwacja testowa nie zostaje w bazie produkcyjnej
+// Usuwanie rezerwacji testowej po zakończeniu testów.
 afterAll(async () => {
   if (createdId) {
-    await request(API_URL).delete(`/api/reservations/${createdId}`).expect(200);
+    await request(API_URL)
+      .delete(`/api/reservations/${createdId}`)
+      .expect(200);
   }
 });

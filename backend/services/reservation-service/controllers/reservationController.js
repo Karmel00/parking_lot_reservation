@@ -1,18 +1,20 @@
 const pool = require('../config/database');
 
-// Formatuje dane z bazy do formatu oczekiwanego przez frontend
+// Formatuje dane z bazy do formatu oczekiwanego przez API i frontend.
 const formatReservation = (row) => ({
     id: `PF-${row.id}`,
     user_id: row.user_id,
     parkingId: String(row.parking_spot_id),
     parking_spot_id: String(row.parking_spot_id),
+    start_time: row.start_time,
+    end_time: row.end_time,
     from: row.start_time,
     to: row.end_time,
     price: Number(row.price),
     status: row.status
 });
 
-// Walidacja wspólna dla danych rezerwacji
+// Walidacja wspólna dla danych rezerwacji.
 const validateReservation = (data) => {
     const {
         user_id,
@@ -38,7 +40,7 @@ const validateReservation = (data) => {
     );
 };
 
-// Obsługa identyfikatora PF-123 lub 123
+// Obsługa identyfikatora PF-123 lub 123.
 const parseReservationId = (value) => {
     const id = Number(String(value).replace(/^PF-/, ''));
 
@@ -161,14 +163,14 @@ const createReservation = async (req, res) => {
 
         const result = await pool.query(
             `INSERT INTO reservations
-                (user_id, parking_spot_id, start_time, end_time, price)
-             SELECT $1, ps.spot_code, $3, $4, $5
+                (user_id, parking_spot_id, start_time, end_time, price, status)
+             SELECT $1, ps.spot_code, $3, $4, $5, 'active'
              FROM parking_spots ps
              WHERE ps.spot_code = $2
                AND ps.status = 'active'
              RETURNING *`,
             [
-                user_id ?? null,
+                user_id,
                 parking_spot_id.trim(),
                 start_time,
                 end_time,
