@@ -1,5 +1,7 @@
 # Parking Lot Reservation
 
+[![CI](https://github.com/Karmel00/parking_lot_reservation/actions/workflows/ci.yml/badge.svg)](https://github.com/Karmel00/parking_lot_reservation/actions/workflows/ci.yml)
+[![CD](https://github.com/Karmel00/parking_lot_reservation/actions/workflows/cd.yml/badge.svg)](https://github.com/Karmel00/parking_lot_reservation/actions/workflows/cd.yml)
 ![AWS](https://img.shields.io/badge/AWS-eu--west--1-FF9900?logo=amazonaws&logoColor=white)
 
 **Live URL:** https://d216bosxdgbow9.cloudfront.net
@@ -34,7 +36,7 @@ Aplikacja webowa do rezerwacji miejsc parkingowych. Użytkownik wybiera parking,
 | --- | --- | --- |
 | Kamil Jankowiak | Project Manager/DevOps |podział zadań, Terraform, AWS, GitHub Actions|
 | Michał Tatara | Frontend | React, UX, integracja z API |
-| Paweł Hej | Backend/DB | Express, PostgreSQL, REST API |
+| Paweł Heś | Backend/DB | Express, PostgreSQL, REST API |
 
 ## Stos technologiczny
 
