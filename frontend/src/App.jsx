@@ -311,7 +311,7 @@ function ReservationModal({
         <div><span>Rozpoczęcie</span><strong>{dateLabel(from)}</strong></div>
         <div><span>Zakończenie</span><strong>{dateLabel(to)}</strong></div>
         <div><span>Czas parkowania</span><strong>{hours} godz.</strong></div>
-        <div className="modal-total"><span>Koszt rezerwacji</span><strong>{currency.format(0)}</strong></div>
+        <div className="modal-total"><span>Koszt rezerwacji</span><strong>{currency.format(hours * parking.pricePerHour)}</strong></div>
       </div>
 
       {(error || rangeError) && <p className="form-error" role="alert">{error || rangeError}</p>}
